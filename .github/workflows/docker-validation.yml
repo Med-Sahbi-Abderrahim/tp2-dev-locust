@@ -1,0 +1,33 @@
+name: Docker Validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t tp4-test .
+
+      - name: Run automated tests
+        run: docker run --rm tp4-test python -m pytest
+
+      - name: Start container
+        run: docker run -d -p 8000:80 --name tp4-container tp4-test
+
+      - name: Test application
+        run: |
+          sleep 5
+          curl --fail http://localhost:8000/
+
+      - name: Stop container
+        if: always()
+        run: docker stop tp4-container || true
