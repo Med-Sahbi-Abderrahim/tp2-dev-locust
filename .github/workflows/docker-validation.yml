@@ -31,6 +31,7 @@ jobs:
       - name: Run Locust smoke load test
         run: |
           mkdir -p reports
+          chmod 777 reports
           docker run --rm --network host \
             -v ${{ github.workspace }}/locustfile.py:/mnt/locust/locustfile.py \
             -v ${{ github.workspace }}/reports:/mnt/locust/reports \
