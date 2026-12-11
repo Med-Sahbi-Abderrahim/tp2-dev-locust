@@ -1,0 +1,44 @@
+
+stages:
+  - test
+  - build
+  - validate
+
+variables:
+  IMAGE_NAME: tp4-dev
+
+test:
+  stage: test
+  image: python:3.10-alpine
+  before_script:
+    - pip install -r requirements.txt
+  script:
+    - python -m pytest
+
+build:
+  stage: build
+  image: docker:cli
+  services:
+    - name: docker:dind
+      command: ["--tls=false"]
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker build -t $IMAGE_NAME .
+
+validate:
+  stage: validate
+  image: docker:cli
+  services:
+    - name: docker:dind
+      command: ["--tls=false"]
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker build -t $IMAGE_NAME .
+    - docker run -d --name tp4-test -p 8000:80 $IMAGE_NAME
+    - sleep 5
+    - docker run --rm --network container:tp4-test curlimages/curl:latest -f http://localhost:80/
+    - docker stop tp4-test
