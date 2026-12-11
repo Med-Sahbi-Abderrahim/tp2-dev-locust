@@ -1,7 +1,6 @@
 import random
 from locust import HttpUser, between, task
 
-
 class FastAPIUser(HttpUser):
     """Simulates concurrent users hitting all FastAPI endpoints."""
 
