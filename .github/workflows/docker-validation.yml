@@ -1,3 +1,4 @@
+# automated quality and performance testing, (verify the build, runs pytest, automate smoke testing)
 name: Docker Validation
 
 on:
@@ -5,21 +6,23 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-
+# Runner (we define a single job validate)
 jobs:
   validate:
     runs-on: ubuntu-latest
 
+    # Checkout & Build
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Build Docker image
         run: docker build -t tp4-test .
-
+      # Unit tests inside docker
       - name: Run automated tests
         run: docker run --rm tp4-test python -m pytest -v
 
+      # Start & Smoke-Check the Live Container
       - name: Start container
         run: docker run -d -p 8000:80 --name tp4-container tp4-test
 
@@ -27,7 +30,7 @@ jobs:
         run: |
           sleep 5
           curl --fail http://localhost:8000/
-
+      # Automated Locust Smoke Load Test
       - name: Run Locust smoke load test
         run: |
           mkdir -p reports
@@ -41,7 +44,7 @@ jobs:
             --host http://localhost:8000 \
             --html /mnt/locust/reports/locust-smoke-report.html \
             --exit-code-on-error 1
-
+      # Upload Report & Cleanup
       - name: Upload Locust report
         if: always()
         uses: actions/upload-artifact@v4
